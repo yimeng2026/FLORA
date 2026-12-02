@@ -58,3 +58,40 @@ FLORA 押的是**第四、五路线之间的中间层**——没人占住的位�
 | 「引导能提升精度」 | 引导在排除正则化混淆后仍提升精度，且失败可归因 |
 
 好消息：resTrain 证明机制可行，**FLORA 不赌机制，只赌协议**。坏消息：必须在审稿人之前自己说出来——已写进 `../PREREGISTRATION.md` §0。
+
+---
+
+## 附：Calpha 仓库实测核查（2026-12-02，直接从 `yliust/Calpha` 的 `results/*.json` 读取，不再"存疑"）
+
+> 之前本文引用的 Calpha 数字因 arXiv 403 只能标"存疑"。现从仓库公开结果文件**逐条核实**，并区分"已核实 / 仍不可核"。
+
+**架构（README 核实）**：Qwen3.5-9B + 冻结 ESM2-3B 逐残基特征 → 8.4M 参数 conditioning front-end → **冻结 SimpleFold-3B flow-matching 头**；`<structure>` token，同一次前向内出结构、**无工具调用**。需 ~48GB 单卡、Linux、Py3.12、CUDA12。许可 **Apache-2.0**；权重在 HF `liuyong9975/Calpha`（ESM2-3B/SimpleFold-3B 不重分发）。
+
+**已核实的 TM（overall）**：CAMEO2025 **0.900**(n=200) ｜ FoldBench334 **0.8075**(n=334) ｜ CASP16 **0.6346**(n=155)。
+
+**关键对照（paired delta + bootstrap CI + 显著性，均核实）**：
+
+| 比较 | FoldBench delta | 95%CI | 显著 | 含义 |
+|---|---|---|---|---|
+| Calpha vs **ESMFold** | **−0.0617** | [−0.080,−0.043] | ✓ | 确实低于 ESMFold（长链更差，no_family −0.041） |
+| Calpha vs **head_only_control**（同头、无 LM） | **−0.0141** | [−0.028,+0.0005] | ✗ | **加 LM 不比裸结构头更好**（README 自承） |
+| Calpha vs **calpha_token**（去掉 `<structure>` token） | **+0.1472** | [0.130,0.165] | ✓ | token 机制是命门，去掉就塌 |
+| **random_walk**（负对照）CASP16 | TM 0.1386 | — | — | 协议下界 |
+
+**仍不可核（诚实标注）**：MMLU-Pro 的 **−7.1pp**（通用能力退化）在仓库里**只有 baseline**（qwen3_4b_base 0.117 / invalid 0.80、biomatrix_4b 0.131），**没有 calpha-vs-base 的 MMLU 差值文件** → −7.1pp 仅见于 arXiv 全文，本机 403，**继续标"存疑"**，不作为既定事实。
+
+**multisample 审计（与 FLORA 的 null 直接同构，已核实）**：CASP16 跑 16 样本——
+`single 0.6346 ｜ sample_mean 0.6329 ｜ best-of-16 oracle 0.6792(+0.045) ｜ medoid 选择 0.6418(+0.007)`。
+即：**单样本数字有噪声，oracle 上限比单样本高 0.045，但一个有原则的选择器(medoid)只拿到其中 16%**。这与 FLORA 引擎 A/B 里"单种子 3.48 看着成功、多种子一平均塌回噪声"**完全同构**——是 FLORA"多种子+可证伪"主张的**独立外部佐证（先验 art）**。
+
+## 从 Calpha 仓库"真正可借鉴"的具体资产（之前只概念对标，未落地，现补）
+
+| 资产 | 来源 | FLORA 怎么用 |
+|---|---|---|
+| **对照电池** head_only / random_walk / ideal_helix / nearest_training_structure / token·joint 消融 | `results/scores/*` | FLORA benchmark 标配：C0(无引导)+C2(匹配随机)+**head-only 等价**+**random-walk 等价**+**native/ideal 上界**，缺一个对照就不算可证伪 |
+| **multisample + medoid/oracle 选择** | `results/multisample/*` | 直接采纳为 FLORA 生死判据的统计骨架（并引用为"多种子审计"先验，不宣称首创） |
+| **paired-delta + bootstrap CI + win-rate + significance** 报告格式 | `src/calpha/eval/{metrics,compare}.py` | FLORA `analysis/stats.py` 对齐同一套输出（含 win-rate 与显著性旗标） |
+| **现成基准** CAMEO2025 / CASP16 / FoldBench334（parquet + subset180） | `benchmarks/*` | FLORA 用它们当靶点底座，替代"手挑 20 酶"，样本量与可比性立刻达标 |
+| **"conditioning 前端→冻结头"注入范式** | `src/calpha/{structure_head,conditioning}.py` | 作为"注入已训练模型"的**第二条 prior art**（与 resTrain 并列）引用 |
+
+**净结论**：FLORA 相对 Calpha 的差异化**依然成立且更硬**——Calpha 自己用 head_only_control 证明"LM 目前不加信息"，用 multisample 证明"单样本不可信"。这两点恰好把 FLORA 的定位（**先验是否注入信息要靠匹配零模型判定；任何结论要多种子审计**）从"我们的主张"升级为"**连 Calpha 的数据都支持的领域共识**"。

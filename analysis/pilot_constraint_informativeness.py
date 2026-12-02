@@ -14,6 +14,7 @@ from Bio.PDB import MMCIFParser
 from Bio.PDB.Polypeptide import is_aa
 
 from null_model import matched_random  # C2 匹配随机零模型
+from geometry import geometry_catalytic_pairs, explicit_catalytic_pairs
 
 
 # ---- 1. 金标准: 从 PDB 提取催化几何（不经 LLM）----
@@ -87,14 +88,18 @@ if __name__ == "__main__":
 
     rows = []
     for _, t in pd.read_csv(args.targets, sep="\t").iterrows():
-        gold = catalytic_gold(t.pdb_path, {int(x) for x in str(t.catalytic).split(",")})
+        # 金标准：优先按 auth 编号；若该 PDB 编号/链不符则回退到「几何催化簇」（编号无关）
+        gold = explicit_catalytic_pairs(t.pdb_path, {int(x) for x in str(t.catalytic).split(",")})
+        seqlen = int(t.length)
+        if len(gold) == 0:
+            gold, seqlen, _ = geometry_catalytic_pairs(t.pdb_path)
         if args.dry_run:
             c1 = []
         else:
             c1 = llm_extract(Path(t.paper).read_text(), Path(t.uniprot).read_text())
         p1, r1, _, _ = score(c1, gold)
         rng = np.random.default_rng(42)
-        c2_scores = [score(matched_random(c1, int(t.length), rng), gold) for _ in range(20)]
+        c2_scores = [score(matched_random(c1, seqlen, rng), gold) for _ in range(20)]
         p2 = np.mean([s[0] for s in c2_scores]); r2 = np.mean([s[1] for s in c2_scores])
         rows.append(dict(target=t.id, n_terms=len(c1), gold=len(gold),
                          prec_c1=p1, rec_c1=r1, prec_c2=p2, rec_c2=r2,

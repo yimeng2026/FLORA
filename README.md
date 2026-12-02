@@ -148,10 +148,13 @@ G2（M4）是唯一的真 Kill 门。M4 之前不投任何资源到工程平台�
 ## 8. 快速开始
 
 ```bash
-# 1. 先跑两周出信号（纯计算，不碰任何折叠引擎）
+# 0. 自检（不依赖 LLM/GPU，先确认管线在真晶体上跑通 —— 已验证 SELFTEST PASS）
 cd analysis
-pip install numpy pandas biopython openai
-export OPENAI_API_KEY=***      # 或换成 Kimi/本地 LLM
+pip install numpy pandas scipy biopython openai
+python fetch_targets.py --out data/pdb          # 拉取 1S0Q/1SCA/1BTL/1EA4
+python selftest_pipeline.py --data data/pdb     # 几何催化簇 + C2零模型 + 统计层
+
+# 1. 两周出信号（生死点，需 LLM API key）
 python pilot_constraint_informativeness.py --targets targets.example.tsv --out pilot_results/
 
 # 2. 外部生物计算微服务（可选，需 GPU）

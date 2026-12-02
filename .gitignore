@@ -16,6 +16,7 @@ data/pdb/
 data/paper/
 data/uniprot/
 analysis/pilot_results/
+analysis/selftest_results.csv
 *.pdb
 *.cif
 /tmp/

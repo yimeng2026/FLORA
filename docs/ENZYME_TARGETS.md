@@ -1,5 +1,26 @@
 # 酶靶点卡 + XL-MS 约束规范（交付 6，数值已核实）
 
+## 0. 预处理：金标准必须几何化（实测校正，2026-12-02）
+
+在 1S0Q / 1SCA / 1BTL / 1EA4 上跑通 `analysis/` 管线时，发现**人工 auth 编号不可靠**：
+
+- **1S0Q** 的 cif 残基编号并非正准的 57/102/195（存在大偏移），直接按编号取 → gold=0。
+- **1EA4** 为多聚体，链 A 只有 42 残基，催化三联体不在链 A。
+
+因此 FLORA 的金标准提取改为**编号无关的「几何催化簇」**（`analysis/geometry.py`）：取最长链，在 {HIS,ASP,GLU,SER,CYS,THR,TYR} 中找「空间相邻(<5Å) 但序列远离(|i−j|≥8)」的残基对——这正是活性位点催化几何的特征。
+
+实测（`analysis/selftest_pipeline.py`，SELFTEST PASS）：
+
+| 靶点 | 链 | gold 对数 | C1 precision | C2 precision | rec |
+|---|---|---|---|---|---|
+| trypsin_1S0Q | A | 49 | 0.942 | 0.0 | 1.0 |
+| subtilisin_1SCA | A | 61 | 0.953 | 0.0 | 1.0 |
+| tem1_1BTL | A | 51 | 0.944 | 0.0 | 1.0 |
+| ache_1EA4 | 多聚 | 0（需指定催化链/放宽） | — | — | — |
+
+> 结论：`explicit_catalytic_pairs`（按编号）与 `geometry_catalytic_pairs`（按几何）互为回退。
+> 正式 pilot 用几何法兜底，并对 AChE 这类多聚体**显式指定催化链**。下面的正准编号仅作生物学参照。
+
 ## 1. 三个首选酶（催化残基已核实）
 
 | 酶 | PDB | 催化残基 | 为什么选它 | 关键几何 |

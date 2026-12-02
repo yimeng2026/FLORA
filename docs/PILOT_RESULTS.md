@@ -47,12 +47,32 @@
   - 样本小（3 靶点），部分自指（gold 由同一残基集派生），诱饵版部分缓解了这点但未消除。
   - `median(ratio)≥1.5` 的原始比值判据在 C2=0 时**退化**（除零），应以 `paired_test`(CI) + 绝对精度 + C3 跨蛋白零模型 为主，需扩到 20 靶点。
 
+## 4.5 CPU 引导采样对照（`lpg_sampler.py`）—— 诚实的负/中性结果
+
+为在本机（**无 NVIDIA GPU、纯 CPU torch**）尝试直接验证"约束→采样变好"，写了一个不依赖引擎权重的
+可微 CA-trace 采样器：随机初始化子链 → Adam 最小化（连键 3.8Å + 非局域排斥 + 软距离上界引导），
+用**不可饱和**指标评测——留出**长程**（序列分离 >12）天然接触被复现的比例（阈值：与天然距离差 <2Å）。
+
+| 靶点 | 留出长程接触数 | C1(LLM约束) | C2(匹配随机) | C0(无约束) |
+|---|---|---|---|---|
+| trypsin | — | recov 0.098 | 0.096 | 0.098 |
+| subtilisin | — | recov 0.104 | 0.103 | 0.104 |
+| TEM-1 | — | recov 0.087 | 0.085 | 0.086 |
+
+**结论（重要）**：toy 势能下 **C1≈C2≈C0，无区分度**（RMSD 三组都 ~16Å）。这不是 bug，而是结论：
+**不含学习折叠势能的自由采样，无法被几条距离约束引导向天然拓扑**——先验的结构价值会被"通用物理塌缩"淹没。
+含义有二：
+1. 生死点"约束是否改变采样结果"的证据**只能在真引擎层（Boltz-2/Chai-1/RFdiffusion）获得**，CPU 玩具替代不了；
+2. FLORA 的"LPG-BS"必须把可微约束**注入一个已训练好的折叠/似然模型**（如 resTrain 之于 AF2），而非自带一个从头势能。
+
+→ 因此真引擎接入是唯一路径，见 `docs/INF_SUBMISSION.md`。
+
 ## 5. 下一步（让生死点变硬）
 
 1. 扩到 20 酶靶点；每个加 C3（跨蛋白映射零模型）。
-2. 真正接一个可微折叠/采样后端（Boltz-2/Chai-1/RFdiffusion），测 C1 约束是否**提升 TM/回收率**——这才是"信息量"的最终证据，而非"选对残基对"。
-3. 用 TOE 已证的 `g1_nat_criterion`（见 `TOE/Contracts.lean`）把"通过/失败"判定形式化，杜绝事后择优。
-4. 修复 AChE 靶点编号/单体问题，补进 targets。
+2. **接真可微折叠后端**（Boltz-2/Chai-1/RFdiffusion）：把 §2 的 C1/C2 约束注入其后验/似然，测**约束是否提升 TM/回收率**——这是"信息量"的最终证据（见 §4.5，玩具采样器证不了）。本机无 GPU，走 INF 平台远程计算。
+3. 用 TOE 已证的 `g1_nat_criterion`（`TOE/Contracts.lean`，本机 lean 编译通过、0 sorry）把"通过/失败"判定形式化，杜绝事后择优。
+4. 修复 AChE 靶点编号/单体问题（改用完整单体，如 1B41/4EY7），补进 targets。
 
 ---
 *脚本：`analysis/run_pilot_real.py`（基础）、`analysis/run_pilot_hard.py`（诱饵+bootstrap）、`analysis/geometry.py`（编号无关几何催化簇）。结果 CSV：`pilot_real_results.csv` / `pilot_hard_results.csv`。LLM 调用缓存于 `data/cache/`。*

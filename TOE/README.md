@@ -25,6 +25,18 @@ FLORA 的 L1 契约层有若干**硬不变量**（`contracts/` 里的 R1–R5、
 
 ## 现状（诚实标注）
 
-`Contracts.lean` 是 **规格骨架（specification sketch）**：类型与命题是真的，证明多数为 `sorry`。
-它的作用是把「我们要证什么」钉死，接进 TOE-SYLVA 的 tactic 框架后再逐步 `#print axioms` 清 sorry。
-**不要把它当成已完成的证明来引用。**
+**v0.4 (2026-12-02) 里程碑**：`Contracts.lean` 已从 skeleton 升级为**本机编译通过的可证不变量**。
+
+- 工具链：lean v4.36.0 + `import Std`（**不依赖 Mathlib**，因本机未装）。
+- `lean Contracts.lean` → exit 0，**0 个 `sorry`、0 个 `axiom`、无 warning**。
+- 已证 12 条命题/示例，分三组：
+  1. **G0 门禁**：`g0_soundness`（放行 ⟹ 每条 term 满足 R1–R4）、`g0_hash_match`（放行 ⟹ sequenceHash 与外部哈希一致）。
+  2. **打分/零模型**：`hits_le_total`（命中 ≤ 总数）、`signal_from_pilot`（C2=0 时 C1>0 ⟹ C1 严格占优）——直接对应生死点。
+  3. **Lineage 树**：`size_pos` / `append_grows` / `no_self_loop` / `viewIds_append`（append-only、无环、可审计前缀，全部由归纳类型构造性证明）。
+  4. **G1 桥接**：`g1_nat_criterion` 及三靶点整数化示例（trypsin/subtilisin/tem1 最保守下界均满足生死判据）。
+
+**边界与未尽事项**：
+- 这是**契约/谱系层**的形式化；折叠引擎内部几何/能量正确性未证（属 resTrain / 引擎域）。
+- citation 非空是布尔检查；真正的 citation 联网校验需外部 oracle，未纳入。
+- 接进 [`TOE-SYLVA`](https://github.com/yimeng2026/TOE-SYLVA) 的 lake 工程后，可加 Mathlib 把 ℚ 精度上界（≤1）等也形式化；当前用 Nat/整数化规避了对 norm_num 的依赖。
+- `#print axioms` 复核（接入后）应只依赖 Lean 核心公理。

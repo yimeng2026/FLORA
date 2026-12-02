@@ -1,0 +1,4 @@
+target,model,n_upsites,n_mapped_sites,n_terms,n_mapped,n_gold,prec_c1,prec_c2,ratio_prec,err
+trypsin,gpt-5.4,8,7,7,7,16,0.857,0.0,857142857.14,
+subtilisin,gpt-5.4,3,3,3,3,3,1.0,0.0,1000000000.0,
+tem1,gpt-5.4,7,7,12,12,21,1.0,0.0,1000000000.0,

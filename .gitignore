@@ -33,3 +33,15 @@ analysis/selftest_results.csv
 # OS
 .DS_Store
 Thumbs.db
+
+# analysis data blobs (reproducible via make_inputs.py / fetch_targets.py)
+analysis/data/
+*.log
+models.json
+ping.json
+req.json
+m2.json
+restrain_cr.json
+biorxiv_jul.json
+diffdock.json
+calph*_oa.json

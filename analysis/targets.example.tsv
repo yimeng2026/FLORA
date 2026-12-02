@@ -1,0 +1,5 @@
+id	pdb_path	catalytic	paper	uniprot	length
+trypsin_1S0Q	data/pdb/1s0q.cif	57,102,195	data/paper/trypsin.txt	data/uniprot/P00760.json	223
+subtilisin_1SCA	data/pdb/1sca.cif	32,64,221	data/paper/subtilisin.txt	data/uniprot/P00782.json	275
+tem1_1BTL	data/pdb/1btl.cif	70,73,130,132,166,170	data/paper/tem1.txt	data/uniprot/P62593.json	286
+ache_1EA4	data/pdb/1ea4.cif	203,334,447	data/paper/ache.txt	data/uniprot/P04058.json	532

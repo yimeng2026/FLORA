@@ -160,4 +160,35 @@ example : g1_nat_criterion 600 1  := by unfold g1_nat_criterion; omega   -- 3·6
 example : g1_nat_criterion 900 1  := by unfold g1_nat_criterion; omega   -- 3·900=2700 ≥ 2
 example : g1_nat_criterion 400 10 := by unfold g1_nat_criterion; omega   -- 3·400=1200 ≥ 20
 
+/-! ## 引擎层 A/B：多采样 KILL 判据（2026-12-02 实测 null 的形式化）
+
+   引擎生死判据用**定点(×100)整数**表达，避免 ℚ/除法/`norm_num`（本机无 Mathlib）。
+   `enginePass c1 c2 m`：C1 的催化几何距离须比 C2 至少小 `m`（×100），才算"约束引导有效"。 -/
+
+def enginePass (c1 c2 m : Nat) : Prop := c2 ≥ c1 + m
+
+/-- 正 margin 下 enginePass ⟹ C1 严格小于 C2（"有效"的必要条件）。 -/
+theorem enginePass_lt (c1 c2 m : Nat) (hm : m > 0) :
+    enginePass c1 c2 m → c1 < c2 := by
+  intro h; unfold enginePass at h; omega
+
+/-- 一般性 KILL：当 C1 ≥ C2（无改进甚至变差）时，任何正 margin 都判失败 —— 杜绝事后择优。 -/
+theorem kill_when_no_gain (c1 c2 m : Nat) (h : c1 ≥ c2) (hm : m > 0) :
+    ¬ enginePass c1 c2 m := by
+  intro hp; unfold enginePass at hp; omega
+
+/-- 实测（3 扩散样本均值 ×100）：trypsin C1=420 vs C2=415 → KILL（C1 反而更大）。 -/
+theorem kill_trypsin : ¬ enginePass 420 415 20 := by
+  intro h; unfold enginePass at h; omega
+
+/-- 实测：tem1 C1=362 vs C2=357 → KILL（差异 < margin 且方向为负）。 -/
+theorem kill_tem1 : ¬ enginePass 362 357 20 := by
+  intro h; unfold enginePass at h; omega
+
+/-- 审计不变量：KILL 一旦由实测触发（C1 ≥ C2），对任何正 margin 都成立，结论即 null，
+    不得用"换种子/换 margin/换指标"事后翻案。 -/
+theorem kill_is_stable (c1 c2 : Nat) (h : c1 ≥ c2) :
+    ∀ m' > 0, ¬ enginePass c1 c2 m' := by
+  intro m' hm'; exact kill_when_no_gain c1 c2 m' h hm'
+
 end Flora.Contracts

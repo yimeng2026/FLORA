@@ -133,7 +133,7 @@
 把这套审计协议做成**可复用、可自检**的工具，并接入编排引擎：
 - `analysis/falsify.py`：`--selftest` 三例全对（真效应 PASS / 零效应 FAIL / 单种子 INSUFFICIENT_SEEDS）；`--pilot` 用真实残基对数据判 **PASS**（C1 0.952 vs C2 0.0，p=0.0002）。→ 同一协议在真信号处放行、在噪声处证伪，**审计闭环**。
 - `benchmark/flip_demo.py`：零依赖教学包，演示"单种子骗过你、多种子揭穿你"。
-- **TS 端口**已移植进 bloombloomgarden（PR #4，`src/lib/falsify.ts` + `POST /api/research/falsify`）：CI 全绿（tsc/build）+ 行为等价验证（TS≡Python 四例一致）。**未合并，待审。**
+- **TS 端口**已移植进 bloombloomgarden 并**合并上线 main**（PR #4 → merge `3ffe063`，`src/lib/falsify.ts` + `POST /api/research/falsify`）：CI 全绿（tsc/build/Docker/Render 部署）+ 行为等价验证（TS≡Python 四例一致）。
 
 → 这条线最终交付的不是"引导有效"，而是**一台被验证可用、且已接进生产编排的证伪机**。
 

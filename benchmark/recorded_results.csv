@@ -1,0 +1,6 @@
+target,sample_mode,C1,C2,C0,verdict_C1lt_C2,source
+trypsin,single_seed,3.48,4.15,4.16,PASS,PILOT_RESULTS 4.6
+trypsin,multi_seed_mean,4.13,4.11,4.17,FAIL,PILOT_RESULTS 4.8
+tem1,single_seed,3.59,3.97,3.64,PASS,PILOT_RESULTS 4.6
+tem1,multi_seed_mean,3.57,3.45,3.63,FAIL,PILOT_RESULTS 4.8
+subtilisin,any,,,,EXCLUDED_no_active_site,PILOT_RESULTS 4.8

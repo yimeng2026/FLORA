@@ -62,6 +62,21 @@ def falsify_target(name, c1, c2, c0, margin=MARGIN):
                 mean_c0=round(float(np.mean(c0)),3), diff=round(eff,3),
                 ci_lo=round(lo,3), p=round(p,4))
 
+def falsify_precision(pairs):
+    """precision 模式：pairs=[(target, prec_c1, prec_c2)]，配对 bootstrap 判 C1 是否显著优于 C2。
+    用于残基对层（指标是 precision 而非距离）。PASS 条件：(prec_c1-prec_c2) 的 bootstrap CI 下界 > 0。"""
+    c1 = np.array([p[1] for p in pairs], float)
+    c2 = np.array([p[2] for p in pairs], float)
+    n = len(c1); rng = np.random.default_rng(0); diff = np.empty(NBOOT)
+    for b in range(NBOOT):
+        idx = rng.integers(0, n, n)
+        diff[b] = (c1[idx] - c2[idx]).mean()
+    lo = float(np.percentile(diff, 100*ALPHA))
+    p = float((np.sum(diff <= 0) + 1) / (NBOOT + 1))
+    return dict(n_targets=n, mean_c1=round(float(c1.mean()),3), mean_c2=round(float(c2.mean()),3),
+                diff=round(float((c1-c2).mean()),3), ci_lo=round(lo,3), p=round(p,4),
+                verdict="PASS" if lo > 0 else "FAIL")
+
 def benjamini_hochberg(pvals, alpha=ALPHA):
     """返回每个假设是否拒绝(=效应显著)。pvals 与靶点顺序一致。"""
     m = len(pvals)
@@ -142,13 +157,29 @@ def load_csv(path):
         out.append(falsify_target(tgt, cd.get("C1",[]), cd.get("C2",[]), cd.get("C0",[])))
     return out
 
+def pilot_demo():
+    """用真实记录的残基对层 pilot 数据跑同一协议 → 期望 PASS（与引擎层 FAIL 两头闭合）。"""
+    # 来自 analysis/pilot_real_results.csv（gpt-5.4，真 LLM+真 PDB 几何金标准）
+    pairs = [("trypsin", 0.857, 0.0), ("subtilisin", 1.0, 0.0), ("tem1", 1.0, 0.0)]
+    r = falsify_precision(pairs)
+    print("=== falsify.py pilot (residue-pair level) ===")
+    print(f"  {r['n_targets']} targets | mean C1={r['mean_c1']} vs C2={r['mean_c2']} | "
+          f"diff={r['diff']} CI_lo={r['ci_lo']} p={r['p']} -> {r['verdict']}")
+    assert r["verdict"] == "PASS", "残基对层真信号必须 PASS"
+    print("  对比：引擎几何层 falsify 判 FAIL/KILL（见 selftest null_engine）")
+    print("  审计闭环：同一协议在真信号处 PASS、在噪声处 FAIL ✓")
+    return 0
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--selftest",action="store_true")
+    ap.add_argument("--pilot",action="store_true")
     ap.add_argument("--csv")
     a=ap.parse_args()
     if a.selftest:
         return selftest()
+    if a.pilot:
+        return pilot_demo()
     if a.csv:
         res=load_csv(a.csv)
         overall,res=run_protocol(res)

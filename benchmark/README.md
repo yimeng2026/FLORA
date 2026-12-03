@@ -61,3 +61,14 @@ FLORA 不赌"加约束就折得更好"（已证伪），它赌的是**协议**�
 ## 端到端复现（需 GPU）
 
 想从零重跑引擎 A/B（不是本教学包，本包只需 `python flip_demo.py`）：见 `../analysis/boltz_ab_clean.py`，在免费 Colab T4 上整格运行。完整数据与轨迹见 `../docs/PILOT_RESULTS.md` §4.6–4.8。
+
+## 可复用的证伪协议工具
+
+`../analysis/falsify.py` 把上面四条规则做成**可复用、可自检**的协议：输入任意 per-seed 的 C1/C2/C0 距离，输出 PASS/FAIL/KILL（含配对 bootstrap CI + BH 多重校正 + 整数 KILL 判据，对齐 `TOE/Contracts.lean`）。
+
+```bash
+python ../analysis/falsify.py --selftest     # 自检：真效应→PASS / 零效应→FAIL / 单种子→INSUFFICIENT_SEEDS
+python ../analysis/falsify.py --csv your.csv # 判读你自己的实验
+```
+
+这是 FLORA 在"引导折叠"被证伪后**真正留下的东西**：一台能拦住假阳性的审计外骨骼。
